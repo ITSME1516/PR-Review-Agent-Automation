@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+      http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+      http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+      http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+    <http:listener-config name="httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8081"/>
+    </http:listener-config>
+
+    <flow name="customer-flow">
+
+        <http:listener path="/customer"
+                       config-ref="httpListenerConfig"/>
+
+        <logger level="INFO"
+                message="Request Received"/>
+
+        <!-- Hardcoded URL -->
+        <http:request method="GET"
+                      url="https://api.company.com/customer"/>
+
+        <!-- Unnecessary transformation -->
+        <ee:transform>
+            <ee:message>
+                <ee:set-payload><![CDATA[
+                    %dw 2.0
+                    output application/json
+                    ---
+                    payload
+                ]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+
+        <!-- Sensitive data logging -->
+        <logger level="INFO"
+                message='#["Customer Data: " ++ write(payload,"application/json")]'/>
+
+        <!-- Potential NPE -->
+        <set-variable variableName="customerId"
+                      value="#[payload.id]"/>
+
+        <!-- Duplicate logic -->
+        <set-variable variableName="status"
+                      value='"ACTIVE"'/>
+
+        <set-variable variableName="status2"
+                      value='"ACTIVE"'/>
+
+        <logger level="INFO"
+                message='#["Processed Customer"]'/>
+
+    </flow>
+
+</mule>
