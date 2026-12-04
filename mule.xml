@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:json-logger="http://www.mulesoft.org/schema/mule/json-logger"
+      xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+      http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+      http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+      http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+      http://www.mulesoft.org/schema/mule/json-logger http://www.mulesoft.org/schema/mule/json-logger/current/mule-json-logger.xsd">
+
+    <flow name="customer-flow">
+
+        <http:listener
+            config-ref="http-listener-config"
+            path="/customers/{customerId}" />
+
+        <set-variable
+            variableName="correlationId"
+            value="#[correlationId]" />
+
+        <json-logger:logger
+            config-ref="json-logger-config"
+            message="Customer request received" />
+
+        <http:request
+            config-ref="customer-api-config"
+            method="GET"
+            path="/customers/{customerId}">
+            <http:uri-params>
+                <![CDATA[
+                #[{
+                    customerId: attributes.uriParams.customerId
+                }]
+                ]]>
+            </http:uri-params>
+        </http:request>
+
+        <json-logger:logger
+            config-ref="json-logger-config"
+            message="Customer details retrieved" />
+
+        <ee:transform doc:name="Transform Customer Response">
+            <ee:message>
+                <ee:set-payload resource="dwl/customer-response.dwl"/>
+            </ee:message>
+        </ee:transform>
+
+        <json-logger:logger
+            config-ref="json-logger-config"
+            message="Customer response transformed" />
+
+        <error-handler>
+
+            <on-error-propagate enableNotifications="true" logException="true">
+
+                <json-logger:logger
+                    config-ref="json-logger-config"
+                    message="Customer flow failed" />
+
+                <ee:transform>
+                    <ee:message>
+                        <ee:set-payload resource="dwl/error-response.dwl"/>
+                    </ee:message>
+                </ee:transform>
+
+            </on-error-propagate>
+
+        </error-handler>
+
+    </flow>
+
+</mule>
