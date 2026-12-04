@@ -3,3 +3,4 @@ PR Review Agent Automation is an AI-powered solution that automatically analyzes
 
 
 password = "1234"
+secret = "qweop"
